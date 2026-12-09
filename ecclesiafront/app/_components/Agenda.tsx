@@ -244,7 +244,7 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
                         status ? "border-gold bg-[#fffbeb]" : "border-transparent",
                       )}
                     >
-                      <span className="w-[4.5rem] shrink-0">
+                      <span className="w-20 shrink-0">
                         <span className="block text-2xl font-semibold leading-none tabular-nums text-primary">
                           {shortTime(item.startsAt)}
                         </span>
@@ -256,7 +256,7 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
                         {status && (
                           <span
                             className={cn(
-                              "mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold",
+                              "mt-1.5 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold",
                               status.kind === "now" ? "bg-[#166534] text-white" : "bg-gold-light text-[#4d3a00]",
                             )}
                           >
