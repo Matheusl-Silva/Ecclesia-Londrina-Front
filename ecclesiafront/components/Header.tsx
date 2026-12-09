@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { LayoutDashboard, LogIn, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const Header = () => {
   const pathname = usePathname();
@@ -24,6 +24,19 @@ const Header = () => {
   ];
 
   const close = () => setIsOpen(false);
+
+  // Fecha o menu do celular com Esc, ao trocar de página e ao pular para uma âncora.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
+    const onHash = () => setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [isOpen]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-card/95 text-foreground backdrop-blur supports-[backdrop-filter]:bg-card/85">

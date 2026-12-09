@@ -41,7 +41,7 @@ const ChurchFilters = ({ neighborhoodList }: ChurchFilterProps) => {
     >
       <div className="relative flex-1">
         <label htmlFor="busca-paroquia" className="sr-only">
-          Buscar paróquia pelo nome
+          Buscar por nome ou bairro
         </label>
         <Search
           className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
@@ -50,7 +50,7 @@ const ChurchFilters = ({ neighborhoodList }: ChurchFilterProps) => {
         <input
           id="busca-paroquia"
           type="search"
-          placeholder="Buscar paróquia pelo nome"
+          placeholder="Buscar por nome ou bairro"
           value={searchValue}
           onChange={(e) => handleSearchChange(e.target.value)}
           className="h-12 w-full rounded-md border border-input bg-card pl-11 pr-3 text-base text-foreground placeholder:text-muted-foreground"

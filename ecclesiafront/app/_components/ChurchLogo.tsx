@@ -19,6 +19,7 @@ export function ChurchLogo({ logoUrl, name, className }: ChurchLogoProps) {
   const [failed, setFailed] = useState(false);
   const src = logoUrl && /^https:\/\//i.test(logoUrl) && !failed ? logoUrl : null;
 
+
   return (
     <span
       className={cn(
@@ -29,6 +30,11 @@ export function ChurchLogo({ logoUrl, name, className }: ChurchLogoProps) {
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          // Se a imagem falhou antes do React assumir a página, o onError não
+          // chega a rodar: confere aqui e cai no ícone da igreja.
+          ref={(img) => {
+            if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+          }}
           src={src}
           alt={`Logo da ${name}`}
           className="h-full w-full object-cover"

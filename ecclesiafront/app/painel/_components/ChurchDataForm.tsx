@@ -60,6 +60,9 @@ export default function ChurchDataForm({ church, onSaved }: ChurchDataFormProps)
     });
     if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Confira o e-mail.";
     if (form.number.trim() && !/^\d+$/.test(form.number.trim())) next.number = "Use só números.";
+    if (form.phone.trim() && !/^\(?[1-9]{2}\)?\s?9?\d{4}-?\d{4}$/.test(form.phone.trim())) {
+      next.phone = "Telefone inválido. Use (43) 3333-4444 ou (43) 99999-9999.";
+    }
     if (form.logoUrl.trim() && !/^https:\/\/\S+$/.test(form.logoUrl.trim())) {
       next.logoUrl = "O endereço do logo precisa começar com https://";
     }

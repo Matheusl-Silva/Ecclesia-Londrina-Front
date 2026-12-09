@@ -25,10 +25,14 @@ const endMinutes = (item: AgendaItem): number | null => {
   return end <= start ? end + 24 * 60 : end;
 };
 
+/** Sem hora de fim (missa), o horário segue na lista como "Agora" por 15 min. */
+const GRACE_MINUTES = 15;
+const visibleUntil = (item: AgendaItem): number => endMinutes(item) ?? toMinutes(item.startsAt) + GRACE_MINUTES;
+
 function statusOf(item: AgendaItem, nowMinutes: number): Status {
   const start = toMinutes(item.startsAt);
-  const end = endMinutes(item);
-  if (start <= nowMinutes && end !== null && nowMinutes < end) return { kind: "now", label: "Agora" };
+  const end = visibleUntil(item);
+  if (start <= nowMinutes && nowMinutes < end) return { kind: "now", label: "Agora" };
   const diff = start - nowMinutes;
   if (diff === 0) return { kind: "now", label: "Agora" };
   if (diff > 0 && diff < 60) return { kind: "soon", label: `em ${diff} min` };
@@ -82,10 +86,7 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
 
   const items =
     isToday && now
-      ? allItems.filter((item) => {
-          const end = endMinutes(item);
-          return toMinutes(item.startsAt) >= now.minutes || (end !== null && end > now.minutes);
-        })
+      ? allItems.filter((item) => toMinutes(item.startsAt) >= now.minutes || visibleUntil(item) > now.minutes)
       : allItems;
 
   const typeInfo = PUBLIC_TYPES.find((t) => t.value === type)!;
