@@ -1,198 +1,244 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import type { Church } from "@/services/church/types";
-import { debounce } from "@nathanmgalante/n-js-utils";
-import { Globe, Mail, MapPin, Phone, X } from "lucide-react";
-import Image from "next/image";
-import { useEffect, useState } from "react";
-
 import ScheduleTable from "@/components/ScheduleTable";
+import { Dialog, DialogCloseButton } from "@/components/ui/dialog";
+import { DAY_NAMES, formatRange, isSpecialDate, sortByTime } from "@/lib/schedule";
+import { brasiliaNow, shortDate } from "@/lib/time";
+import { callApi } from "@/services/restClient";
+import * as ChurchApi from "@/services/church/api";
+import type { Church, ChurchSummary } from "@/services/church/types";
 import * as ScheduleApi from "@/services/schedule/api";
-import { ScheduleList, ScheduleTypeEnum } from "@/services/schedule/types";
+import type { Schedule } from "@/services/schedule/types";
+import { CalendarDays, Church as ChurchIcon, HandHeart, Mail, MapPin, Navigation, Phone, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChurchLogo } from "./ChurchLogo";
 
 interface ChurchDetailModalProps {
-  church: Church;
+  church: ChurchSummary;
   onClose: () => void;
 }
 
+type LoadState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; schedules: Schedule[]; church: ChurchSummary; today: string };
 
-const massCache: Record<number, ScheduleList> = {};
-const confessionCache: Record<number, ScheduleList> = {};
-const adorationCache: Record<number, ScheduleList> = {};
+export function mapsUrl(church: ChurchSummary): string | null {
+  if (!church.street) return null;
+  const address = [
+    [church.street, church.number].filter(Boolean).join(", "),
+    church.neighborhood,
+    church.city || "Londrina",
+    "PR",
+  ]
+    .filter(Boolean)
+    .join(" - ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+export function phoneHref(phone?: string | null): string | null {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  return digits.length >= 10 ? `tel:+55${digits}` : `tel:${digits}`;
+}
 
 const ChurchDetailModal = ({ church, onClose }: ChurchDetailModalProps) => {
-  const [massList, setMassList] = useState<ScheduleList>([]);
-  const [confessionList, setConfessionList] = useState<ScheduleList>([]);
-  const [adorationList, setAdorationList] = useState<ScheduleList>([]);
-  const [isMassLoading, setIsMassLoading] = useState(false);
-  const [isConfessionLoading, setIsConfessionLoading] = useState(false);
-  const [isAdorationLoading, setIsAdorationLoading] = useState(false);
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    debounce(`loadChurchDetails-${church.id}`, async () => {
-      const loadMass = async () => {
-        setIsMassLoading(true);
-        try {
-          if (massCache[church.id]) {
-            setMassList(massCache[church.id]);
-            return;
-          }
-          const response = await ScheduleApi.getSchedules(church.id, ScheduleTypeEnum.MASS);
-          const data = await response.json();
-          massCache[church.id] = data
-          setMassList(data);
-        } catch {
-          setMassList([]);
-        } finally {
-          setIsMassLoading(false);
-        }
-      }
+    const controller = new AbortController();
+    const needsDetails = !church.email || !church.street;
 
-      const loadConfession = async () => {
-        setIsConfessionLoading(true);
-        try {
-          if (confessionCache[church.id]) {
-            setConfessionList(confessionCache[church.id]);
-            return;
-          }
-          const response = await ScheduleApi.getSchedules(church.id, ScheduleTypeEnum.CONFESSION);
-          const data = await response.json();
-          confessionCache[church.id] = data
-          setConfessionList(data);
-        } catch {
-          setConfessionList([]);
-        } finally {
-          setIsConfessionLoading(false);
-        }
+    const load = async () => {
+      try {
+        const [schedules, details] = await Promise.all([
+          callApi<Schedule[]>(() =>
+            ScheduleApi.getSchedules(church.id, { isActive: true }, { signal: controller.signal }),
+          ),
+          needsDetails
+            ? callApi<Church[]>(() => ChurchApi.searchChurches({ id: church.id }, { signal: controller.signal }))
+            : Promise.resolve(null),
+        ]);
+        setState({
+          status: "ready",
+          schedules,
+          church: { ...church, ...(details?.[0] ?? {}) },
+          today: brasiliaNow(Date.now()).date,
+        });
+      } catch {
+        if (!controller.signal.aborted) setState({ status: "error" });
       }
+    };
 
-      const loadAdoration = async () => {
-        setIsAdorationLoading(true);
-        try {
-          if (adorationCache[church.id]) {
-            setAdorationList(adorationCache[church.id]);
-            return;
-          }
-          const response = await ScheduleApi.getSchedules(church.id, ScheduleTypeEnum.CELEBRATION);/* TODO: Verificar se é o tipo correto */
-          const data = await response.json();
-          adorationCache[church.id] = data
-          setAdorationList(data);
-        } catch {
-          setAdorationList([]);
-        } finally {
-          setIsAdorationLoading(false);
-        }
-      }
+    load();
+    return () => controller.abort();
+  }, [church, attempt]);
 
-      await Promise.all([loadMass(), loadConfession(), loadAdoration()]);
-    }, 0)
-  }, [church.id]);
+  const info = state.status === "ready" ? state.church : church;
+  const schedules = state.status === "ready" ? state.schedules : [];
+  const isLoading = state.status === "loading";
+  const today = state.status === "ready" ? state.today : "";
+
+  const weekly = schedules.filter((s) => !isSpecialDate(s));
+  const special = sortByTime(schedules.filter((s) => isSpecialDate(s) && (s.date ?? "") >= today)).sort((a, b) =>
+    (a.date ?? "").localeCompare(b.date ?? ""),
+  );
+  const ofType = (type: string) => weekly.filter((s) => s.type === type);
+
+  const directions = mapsUrl(info);
+  const tel = phoneHref(info.phone);
+  const titleId = `paroquia-${church.id}-titulo`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
-      <div
-        className="absolute inset-0 bg-primary/30 backdrop-blur-sm animate-fade-in"
-        onClick={onClose}
-        style={{ animationDuration: "200ms" }}
-      />
-      <div
-        className="relative bg-background w-full max-w-4xl rounded-xl overflow-hidden shadow-2xl animate-fade-in flex flex-col max-h-[95vh] sm:max-h-[90vh]"
-        style={{ animationDuration: "300ms" }}
-      >
-        <div className="relative h-48 sm:h-56 flex-shrink-0 bg-primary/80 overflow-hidden">
-          <Image
-            src={church.logoUrl}
-            alt={church.name}
-            fill
-            className="object-cover mix-blend-overlay opacity-60"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-2 bg-black/20 hover:bg-black/40 rounded-md text-white transition-colors z-20 backdrop-blur-sm"
-            aria-label="Fechar"
-          >
-            <X className="h-4 w-4" />
-          </button>
-          <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-8 z-10 bg-gradient-to-t from-primary/10 via-primary/8 to-transparent">
-            <span className="text-secondary font-bold text-[10px] sm:text-xs tracking-[0.15em] uppercase mb-1">{church.neighborhood}</span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white leading-tight">
-              {church.name}
-            </h2>
-          </div>
+    <Dialog onClose={onClose} labelledBy={titleId} fullScreenOnMobile className="sm:max-w-4xl">
+      <header className="relative flex shrink-0 items-start gap-4 bg-gradient-to-br from-primary to-[#152f80] px-5 pb-5 pt-5 text-primary-foreground sm:px-8 sm:pt-7">
+        <ChurchLogo logoUrl={info.logoUrl} name={info.name} className="h-14 w-14 sm:h-16 sm:w-16" />
+        <div className="min-w-0 flex-1 pr-10">
+          {info.neighborhood && (
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-gold-light">
+              {info.neighborhood}
+            </p>
+          )}
+          <h2 id={titleId} className="font-serif text-2xl font-semibold leading-tight sm:text-3xl">
+            {info.name}
+          </h2>
         </div>
+        <DialogCloseButton
+          onClose={onClose}
+          className="absolute right-3 top-3 text-white/90 hover:bg-white/15 hover:text-white"
+        />
+      </header>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#f8f9ff]">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-            <div className="lg:col-span-2">
-              <ScheduleTable title="Missas" items={massList} isLoading={isMassLoading} />
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div>
-                  <ScheduleTable title="Confissões" items={confessionList} isLoading={isConfessionLoading} />
-                </div>
-                <div>
-                  <ScheduleTable title="Adoração" items={adorationList} isLoading={isAdorationLoading} />
-                </div>
+      <div className="flex-1 overflow-y-auto overscroll-contain bg-background px-4 py-5 sm:px-8 sm:py-7">
+        {state.status === "error" ? (
+          <div className="rounded-xl border border-border bg-card px-5 py-8 text-center">
+            <p className="text-foreground">Não foi possível carregar os horários agora.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setState({ status: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+              className="mt-4 inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[1fr_300px] lg:gap-8">
+            <aside className="space-y-4 lg:order-last">
+              <div className="rounded-xl border border-border/70 bg-card p-5 shadow-sm">
+                <h3 className="mb-4 font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Endereço e contato
+                </h3>
+                {info.street ? (
+                  <p className="flex gap-3 text-sm leading-relaxed text-foreground">
+                    <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-gold-dark" aria-hidden />
+                    <span>
+                      {info.street}
+                      {info.number ? `, ${info.number}` : ""}
+                      {info.complement ? ` (${info.complement})` : ""}
+                      <br />
+                      {[info.neighborhood, info.city].filter(Boolean).join(", ")}
+                      {info.postalCode && <span className="whitespace-nowrap"> · CEP {info.postalCode}</span>}
+                    </span>
+                  </p>
+                ) : (
+                  <div className="h-10 animate-pulse rounded bg-muted" />
+                )}
+
+                {directions && (
+                  <a
+                    href={directions}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    <Navigation className="h-4 w-4" aria-hidden />
+                    Como chegar
+                    <span className="sr-only">(abre o Google Maps em nova aba)</span>
+                  </a>
+                )}
+
+                <ul className="mt-4 space-y-1 border-t border-border/60 pt-3">
+                  {info.phone && (
+                    <li>
+                      <a
+                        href={tel ?? undefined}
+                        className="flex min-h-11 items-center gap-3 rounded-md px-1 text-sm font-medium text-primary hover:bg-accent"
+                      >
+                        <Phone className="h-5 w-5 shrink-0 text-gold-dark" aria-hidden />
+                        <span>
+                          <span className="sr-only">Ligar para </span>
+                          {info.phone}
+                        </span>
+                      </a>
+                    </li>
+                  )}
+                  {info.email && (
+                    <li>
+                      <a
+                        href={`mailto:${info.email}`}
+                        className="flex min-h-11 items-center gap-3 rounded-md px-1 py-2 text-sm font-medium text-primary hover:bg-accent"
+                      >
+                        <Mail className="h-5 w-5 shrink-0 text-gold-dark" aria-hidden />
+                        <span className="min-w-0 break-all">{info.email}</span>
+                      </a>
+                    </li>
+                  )}
+                </ul>
               </div>
-            </div>
+            </aside>
 
-            <div className="space-y-6">
-              <div className="bg-card rounded-xl border border-border/60 p-5 shadow-sm">
-                <h4 className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-4">Contato & Localização</h4>
-                <div className="space-y-4 mb-6">
-                  <div className="flex items-start gap-3 text-sm">
-                    <Phone className="h-4 w-4 text-secondary mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider mb-0.5">Telefone</p>
-                      <p className="font-medium text-foreground truncate">{church.phone}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 text-sm">
-                    <Mail className="h-4 w-4 text-secondary mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider mb-0.5">E-mail</p>
-                      <p className="font-medium text-foreground truncate">{church.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 text-sm">
-                    <Globe className="h-4 w-4 text-secondary mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider mb-0.5">Site</p>
-                      <p className="font-medium text-primary truncate">{church.name.toLowerCase().replace(/\s+/g, '')}.com.br</p>
-                    </div>
-                  </div>
-                </div>
-                <Button className="w-full bg-primary text-white hover:bg-primary/90 font-bold tracking-wider text-xs h-11">
-                  <MapPin className="h-3.5 w-3.5 mr-2" /> COMO CHEGAR
-                </Button>
-              </div>
-
-              <div className="bg-[#e6eeff] rounded-xl p-5 border border-primary/10">
-                <div className="flex justify-between items-start mb-4">
-                  <h4 className="text-[10px] font-bold text-primary uppercase tracking-widest leading-snug">Calendário<br />Litúrgico</h4>
-                  <span className="text-[10px] font-bold text-secondary uppercase leading-snug text-right">Agosto<br />2024</span>
-                </div>
-                <div className="bg-card rounded-lg p-3 shadow-sm">
-                  <div className="grid grid-cols-7 gap-1 text-[9px] font-bold text-muted-foreground mb-1 text-center">
-                    <div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-[11px]">
-                    {Array.from({ length: 31 }).map((_, i) => (
-                      <div key={i} className={`h-6 w-full flex items-center justify-center rounded-sm border ${i === 4 ? 'bg-secondary text-white font-bold border-secondary' : 'text-foreground border-transparent hover:bg-muted/50 cursor-default'}`}>
-                        {i + 1}
-                      </div>
+            <div className="space-y-5">
+              {special.length > 0 && (
+                <section className="rounded-xl border border-gold/60 bg-[#fffaeb] shadow-sm">
+                  <h3 className="flex items-center gap-2 border-b border-gold/40 px-4 py-3 font-sans text-base font-semibold text-primary">
+                    <CalendarDays className="h-5 w-5 text-gold-dark" aria-hidden />
+                    Datas especiais
+                  </h3>
+                  <ul className="divide-y divide-gold/30">
+                    {special.map((s) => (
+                      <li key={s.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
+                        <span className="text-sm font-medium text-foreground">
+                          {shortDate(s.date!)} ({DAY_NAMES[s.dayOfWeek].split("-")[0].toLowerCase()})
+                        </span>
+                        <span className="font-semibold tabular-nums text-primary">{formatRange(s.startsAt, s.endsAt)}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {[s.title, s.additionalInformation].filter(Boolean).join(" · ")}
+                        </span>
+                      </li>
                     ))}
-                  </div>
-                  <p className="text-[9px] text-muted-foreground italic mt-3 text-center leading-tight">Solenidade da Transfiguração do Senhor em 06/08.</p>
-                </div>
-              </div>
-
+                  </ul>
+                </section>
+              )}
+              <ScheduleTable
+                title="Missas"
+                icon={ChurchIcon}
+                items={ofType("mass")}
+                isLoading={isLoading}
+                emptyText="Nenhuma missa cadastrada."
+              />
+              <ScheduleTable
+                title="Confissões"
+                icon={HandHeart}
+                items={ofType("confession")}
+                isLoading={isLoading}
+                emptyText="Nenhum horário de confissão cadastrado."
+              />
+              <ScheduleTable
+                title="Adoração ao Santíssimo"
+                icon={Sun}
+                items={ofType("adoration")}
+                isLoading={isLoading}
+                emptyText="Nenhum horário de adoração cadastrado."
+              />
             </div>
           </div>
-        </div>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 };
 
