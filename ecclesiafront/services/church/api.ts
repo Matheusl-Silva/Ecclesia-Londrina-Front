@@ -1,25 +1,21 @@
 import { restClient } from "@/services/restClient";
+import type { CreateChurchPayload, UpdateChurchPayload } from "./types";
 
-export const searchChurches = (params: Record<string, string | undefined>) => {
-    return restClient.private.get("/church/find", { params });
+export const searchChurches = (
+    params: Record<string, string | number | undefined>,
+    init?: RequestInit
+) => {
+    return restClient.public.get("/church/find", { params, ...init });
 };
 
 export const getAllNeighborhoods = () => {
-    return restClient.private.get("/church/neighborhoods");
+    return restClient.public.get("/church/neighborhoods");
 };
 
-export const createChurch = (data: {
-    name: string;
-    cnpj: string;
-    email: string;
-    phone: string;
-    logoUrl: string;
-    street: string;
-    number: number;
-    complement: string;
-    neighborhood: string;
-    city: string;
-    postalCode: string;
-}) => {
+export const createChurch = (data: CreateChurchPayload) => {
     return restClient.private.post("/church/create", data);
+};
+
+export const updateChurch = (id: number, data: UpdateChurchPayload) => {
+    return restClient.private.patch(`/church/update/${id}`, data);
 };

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -14,8 +14,16 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Ecclesia Londrina",
-  description: "Horários de missas, confissões e adorações das igrejas católicas de Londrina",
+  title: {
+    default: "Ecclesia Londrina | Horários de missa, confissão e adoração",
+    template: "%s | Ecclesia Londrina",
+  },
+  description:
+    "Horários de missa, confissão e adoração das paróquias católicas de Londrina. Veja onde tem missa hoje, perto de você.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1e40af",
 };
 
 export default function RootLayout({
@@ -24,16 +32,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-          rel="stylesheet"
-        />
-      </head>
-      <body
-        className={`${inter.variable} ${newsreader.variable} antialiased`}
-      >
+    <html lang="pt-BR" data-scroll-behavior="smooth">
+      <body className={`${inter.variable} ${newsreader.variable} antialiased`}>
         {children}
         <Toaster />
       </body>
