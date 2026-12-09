@@ -1,20 +1,33 @@
 import logo from "@/assets/logo.png";
+import Image from "next/image";
+import Link from "next/link";
 
 const Footer = () => {
   return (
-    <footer className="bg-accent py-12 px-4 mt-auto border-t border-primary/5">
-      <div className="max-w-[1200px] mx-auto flex flex-col items-center">
-        <div className="flex items-center justify-center gap-3 mb-6">
-          <img src={logo.src} alt="Ecclesia" className="h-8 w-8 opacity-70 mix-blend-multiply" />
-          <span className="font-serif font-bold text-primary text-xl tracking-tight">Ecclesia Londrina</span>
+    <footer className="mt-auto border-t border-primary/10 bg-accent px-4 py-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-4 text-center">
+        <div className="flex items-center gap-2.5">
+          <Image src={logo} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
+          <span className="font-serif text-xl font-semibold text-primary">Ecclesia Londrina</span>
         </div>
-        <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-xs font-bold text-foreground/70 mb-8 tracking-widest uppercase">
-          <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-          <a href="#" className="hover:text-primary transition-colors">Terms of Service</a>
-          <a href="#" className="hover:text-primary transition-colors">Contact Diocese</a>
-          <a href="#" className="hover:text-primary transition-colors">Liturgical Calendar</a>
-        </div>
-        <p className="text-xs text-muted-foreground">© 2026 Ecclesia Londrina. Sacred Heritage & Digital Clarity.</p>
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+          Horários informados pelas paróquias. Confirme em datas especiais.
+        </p>
+        <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-2">
+          <Link
+            href="/privacidade"
+            className="inline-flex h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Privacidade
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Acesso das paróquias
+          </Link>
+        </nav>
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Ecclesia Londrina</p>
       </div>
     </footer>
   );
