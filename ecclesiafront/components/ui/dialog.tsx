@@ -75,7 +75,7 @@ export function Dialog({ onClose, labelledBy, children, className, fullScreenOnM
       )}
     >
       <div
-        className="absolute inset-0 animate-fade-in bg-[#0d1c2f]/50 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-fade-in bg-[#231f20]/45"
         onClick={onClose}
         aria-hidden
       />
@@ -88,8 +88,8 @@ export function Dialog({ onClose, labelledBy, children, className, fullScreenOnM
         className={cn(
           "relative flex w-full animate-sheet-in flex-col overflow-hidden bg-background shadow-2xl outline-none",
           fullScreenOnMobile
-            ? "h-[100dvh] sm:h-auto sm:max-h-[90vh] sm:rounded-xl"
-            : "max-h-[92dvh] rounded-t-2xl sm:max-h-[90vh] sm:rounded-xl",
+            ? "h-[100dvh] sm:h-auto sm:max-h-[90vh] sm:rounded-[4px]"
+            : "max-h-[92dvh] rounded-t-[6px] sm:max-h-[90vh] sm:rounded-[4px]",
           className,
         )}
       >

@@ -26,8 +26,8 @@ const typeRank = (type: string) => {
 
 const TYPE_STYLES: Record<string, string> = {
   mass: "bg-accent text-primary",
-  confession: "bg-[#f3ecff] text-[#4c2a85]",
-  adoration: "bg-[#fff4cc] text-[#5c4500]",
+  confession: "bg-[#f4ecec] text-rubric",
+  adoration: "bg-gold-light text-gold-dark",
 };
 
 export default function PainelHome() {
@@ -50,7 +50,7 @@ export default function PainelHome() {
   return (
     <div className="space-y-6">
       {isAdmin && (
-        <div className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+        <div className="rounded-[4px] border border-border/70 bg-card p-4 sm:p-5">
           <FormField id="escolher-paroquia" label="Paróquia que você está editando">
             <NativeSelect
               id="escolher-paroquia"
@@ -72,7 +72,7 @@ export default function PainelHome() {
       {churchId ? (
         <ChurchWorkspace key={churchId} churchId={churchId} />
       ) : (
-        <div className="rounded-xl border border-border bg-card px-6 py-12 text-center text-foreground">
+        <div className="rounded-[4px] border border-border bg-card px-6 py-12 text-center text-foreground">
           {isAdmin
             ? "Nenhuma paróquia cadastrada ainda. Use “Nova paróquia” para começar."
             : "Seu acesso ainda não está ligado a uma paróquia. Fale com a coordenação da arquidiocese."}
@@ -115,7 +115,7 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
 
   if (!data) {
     return failed ? (
-      <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+      <div className="rounded-[4px] border border-border bg-card px-6 py-12 text-center">
         <p className="text-foreground">Não foi possível carregar a paróquia.</p>
         <button
           type="button"
@@ -128,7 +128,7 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
     ) : (
       <div className="space-y-4" aria-busy="true" aria-label="Carregando">
         <div className="h-10 w-2/3 animate-pulse rounded bg-muted" />
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-[4px] bg-muted" />
       </div>
     );
   }
@@ -136,7 +136,7 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
   const { church, schedules } = data;
   if (!church) {
     return (
-      <div className="rounded-xl border border-border bg-card px-6 py-12 text-center text-foreground">
+      <div className="rounded-[4px] border border-border bg-card px-6 py-12 text-center text-foreground">
         Paróquia não encontrada.
       </div>
     );
@@ -221,11 +221,11 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
   return (
     <>
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-dark">{church.neighborhood}</p>
+        <p className="font-serif text-lg italic text-rubric">{church.neighborhood}</p>
         <h1 className="mt-1 font-serif text-3xl font-medium leading-tight text-primary sm:text-4xl">{church.name}</h1>
       </div>
 
-      <section aria-labelledby="horarios-titulo" className="rounded-xl border border-border/70 bg-card shadow-sm">
+      <section aria-labelledby="horarios-titulo" className="rounded-[4px] border border-border/70 bg-card">
         <div className="flex flex-col gap-3 border-b border-border/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <h2 id="horarios-titulo" className="font-serif text-2xl font-medium text-foreground">
@@ -256,7 +256,7 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
                   <h3 className="font-sans text-base font-semibold text-primary">{DAY_NAMES[day]}</h3>
                   {types.map((type) => (
                     <div key={type} className="mt-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="font-serif text-base italic text-rubric">
                         {typeLabel(type)}
                       </p>
                       <ul className="divide-y divide-border/40">{items.filter((s) => s.type === type).map((s) => renderItem(s))}</ul>
@@ -277,7 +277,7 @@ function ChurchWorkspace({ churchId }: { churchId: number }) {
         )}
       </section>
 
-      <section aria-labelledby="dados-titulo" className="rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5">
+      <section aria-labelledby="dados-titulo" className="rounded-[4px] border border-border/70 bg-card p-4 sm:p-5">
         <h2 id="dados-titulo" className="font-serif text-2xl font-medium text-foreground">
           Dados da paróquia
         </h2>

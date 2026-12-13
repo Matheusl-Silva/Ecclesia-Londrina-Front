@@ -142,7 +142,7 @@ export default function PainelShell({ children }: { children: ReactNode }) {
             <Link href="/painel" className="flex min-h-11 items-center gap-2.5">
               <Image src={logo} alt="" width={36} height={36} className="h-9 w-9 rounded-full" />
               <span className="leading-tight">
-                <span className="block font-serif text-lg font-semibold text-primary">Ecclesia</span>
+                <span className="block font-serif text-xl font-medium text-foreground">Ecclesia Londrina</span>
                 <span className="block whitespace-nowrap text-xs text-muted-foreground">
                   {isAdmin ? "Painel da coordenação" : "Painel da paróquia"}
                 </span>
@@ -207,7 +207,7 @@ export function AdminOnly({ children }: { children: ReactNode }) {
   const { isAdmin } = usePainel();
   if (isAdmin) return <>{children}</>;
   return (
-    <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+    <div className="rounded-[4px] border border-border bg-card px-6 py-12 text-center">
       <p className="text-lg text-foreground">Só a coordenação da arquidiocese pode abrir esta página.</p>
       <Link
         href="/painel"

@@ -70,3 +70,29 @@ export function shortDate(date: string): string {
   const [, m, d] = date.split("-");
   return `${d}/${m}`;
 }
+
+/** "19:30" vira "19h30"; "19:00" vira "19h". É o jeito de escrever hora nas páginas públicas. */
+export function displayTime(time: string | null | undefined): string {
+  if (!time) return "";
+  const [h, m] = time.split(":");
+  return `${Number(h)}h${m && m !== "00" ? m : ""}`;
+}
+
+/** Minutos como hora: 1085 vira "18h05". */
+export function minutesToDisplay(minutes: number): string {
+  return displayTime(`${Math.floor(minutes / 60)}:${pad(minutes % 60)}`);
+}
+
+const MESES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+/** "2026-12-10" vira "10 de dezembro de 2026". */
+export function longDate(date: string, withYear = true): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${d} de ${MESES[m - 1]}${withYear ? ` de ${y}` : ""}`;
+}
+
+/** Data e hora de agora, em Brasília (para páginas do servidor). */
+export const brasiliaNowServer = (): BrasiliaNow => brasiliaNow(Date.now());

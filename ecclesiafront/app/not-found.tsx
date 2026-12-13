@@ -11,15 +11,14 @@ const NotFound = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-        <p className="font-serif text-7xl font-medium text-gold">404</p>
-        <h1 className="mt-4 font-serif text-4xl font-medium text-primary sm:text-5xl">Página não encontrada</h1>
-        <p className="mx-auto mt-3 max-w-md text-lg text-muted-foreground">
+      <main className="publico flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
+        <h1 className="text-[2.3rem] leading-tight">Página não encontrada</h1>
+        <p className="mx-auto mt-2 max-w-md text-muted-foreground">
           O endereço pode ter mudado ou não existir mais.
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex h-12 items-center justify-center rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90"
+          className="mt-8 inline-flex min-h-12 items-center justify-center rounded bg-rubric px-6 font-semibold text-white hover:bg-[#741219]"
         >
           Ver os horários de hoje
         </Link>
