@@ -50,6 +50,7 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
       if (fromHash) {
         setType(fromHash);
         setOffset(0);
+        setShowPast(false);
       }
     };
     sync();
@@ -104,7 +105,10 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
               key={t.value}
               type="button"
               aria-pressed={t.value === type}
-              onClick={() => setType(t.value)}
+              onClick={() => {
+                setType(t.value);
+                setShowPast(false);
+              }}
               className={cn(
                 "min-h-11 rounded-full border px-[18px] text-base font-semibold transition-colors",
                 t.value === type
@@ -125,7 +129,10 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
                   key={d.date}
                   type="button"
                   aria-pressed={i === offset}
-                  onClick={() => setOffset(i)}
+                  onClick={() => {
+                    setOffset(i);
+                    setShowPast(false);
+                  }}
                   className={cn(
                     "min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[0.98rem] transition-colors",
                     i === offset

@@ -18,7 +18,7 @@ const Header = ({ overPhoto = false }: HeaderProps) => {
   const account = token ? { href: "/painel", label: "Painel" } : { href: "/login", label: "Entrar" };
 
   const linkClass = cn(
-    "inline-flex min-h-11 items-center text-base font-semibold underline-offset-[5px] hover:underline",
+    "inline-flex min-h-11 min-w-11 items-center justify-center text-base font-semibold underline-offset-[5px] hover:underline",
     overPhoto ? "text-white [text-shadow:0_1px_8px_rgba(0,0,0,.5)]" : "text-foreground hover:decoration-gold",
   );
 

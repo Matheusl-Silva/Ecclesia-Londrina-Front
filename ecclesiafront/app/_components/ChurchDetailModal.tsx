@@ -135,7 +135,7 @@ const ChurchDetailModal = ({ church, onClose }: ChurchDetailModalProps) => {
             </div>
             {info.email && (
               <p className="mt-3 text-base">
-                <a href={`mailto:${info.email}`} className="break-all underline decoration-border underline-offset-4 hover:decoration-gold">
+                <a href={`mailto:${info.email}`} className="inline-flex min-h-11 items-center break-all underline decoration-border underline-offset-4 hover:decoration-gold">
                   {info.email}
                 </a>
               </p>
