@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PainelPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}>
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-[4px] bg-muted" />}>
       <PainelHome />
     </Suspense>
   );

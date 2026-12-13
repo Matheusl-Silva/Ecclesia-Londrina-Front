@@ -5,7 +5,7 @@ import { setToken } from "@/lib/auth";
 import { useToken } from "@/lib/useToken";
 import { callApi, errorMessage } from "@/services/restClient";
 import * as UserApi from "@/services/user/api";
-import { Eye, EyeOff, KeyRound } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -48,19 +48,14 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-border/70 bg-card p-6 shadow-lg shadow-primary/5 sm:p-8">
-      <div className="mb-6 flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
-          <KeyRound className="h-6 w-6" aria-hidden />
-        </span>
-        <div>
-          <h1 className="font-serif text-3xl font-medium text-primary">Entrar</h1>
-          <p className="text-sm text-muted-foreground">Acesso das paróquias e da coordenação</p>
-        </div>
+    <div className="publico w-full max-w-md">
+      <div className="mb-7 text-center">
+        <h1 className="text-[2.3rem] leading-tight">Entrar</h1>
+        <p className="mt-1 text-muted-foreground">Acesso das secretarias paroquiais e da coordenação</p>
       </div>
 
       {expired && !error && (
-        <p className="mb-5 rounded-md border border-gold/60 bg-[#fffaeb] px-4 py-3 text-sm text-[#4d3a00]">
+        <p className="mb-5 border-l-2 border-rubric py-1 pl-4 text-foreground">
           Sua sessão terminou. Entre de novo para continuar.
         </p>
       )}
@@ -102,7 +97,7 @@ export default function LoginForm() {
         </FormField>
 
         {error && (
-          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <p role="alert" className="border-l-2 border-destructive py-1 pl-4 text-destructive">
             {error}
           </p>
         )}
@@ -110,13 +105,13 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="flex h-12 w-full items-center justify-center rounded-md bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+          className="flex min-h-12 w-full items-center justify-center rounded bg-rubric text-[1.125rem] font-semibold text-white transition-colors hover:bg-[#741219] disabled:opacity-60"
         >
           {loading ? "Entrando…" : "Entrar"}
         </button>
       </form>
 
-      <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-6 text-center text-base leading-relaxed text-muted-foreground">
         Não tem acesso? Peça à coordenação da arquidiocese para cadastrar a secretaria da sua paróquia.
       </p>
     </div>

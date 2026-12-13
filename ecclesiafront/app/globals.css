@@ -43,6 +43,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-rubric: var(--rubric);
+  --color-lapis: var(--lapis);
   --color-gold: var(--gold);
   --color-gold-light: var(--gold-light);
   --color-gold-dark: var(--gold-dark);
@@ -78,50 +80,53 @@
 }
 
 :root {
-  --background: #f8f9ff;
-  --foreground: #0d1c2f;
+  /* Igreja: branco, tinta escura, vermelho do tapete, dourado dos ícones e azul do teto pintado. */
+  --background: #ffffff;
+  --foreground: #1c1a1a;
 
   --card: #ffffff;
-  --card-foreground: #0d1c2f;
+  --card-foreground: #1c1a1a;
 
   --popover: #ffffff;
-  --popover-foreground: #0d1c2f;
+  --popover-foreground: #1c1a1a;
 
-  --primary: #1e40af;
+  --primary: #8e1b22;
   --primary-foreground: #ffffff;
 
-  --secondary: #d4af37;
+  --secondary: #1f4e5a;
   --secondary-foreground: #ffffff;
 
-  --muted: #e6eeff;
-  --muted-foreground: #4a4c5a;
+  --muted: #f5f3f0;
+  --muted-foreground: #5f5a57;
 
-  --accent: #eff4ff;
-  --accent-foreground: #0d1c2f;
+  --accent: #f5f3f0;
+  --accent-foreground: #1c1a1a;
 
-  --destructive: #ba1a1a;
+  --destructive: #8e1b22;
   --destructive-foreground: #ffffff;
 
-  --border: #c4c5d5;
-  --input: #c4c5d5;
-  --ring: #d4af37;
+  --border: #e3ddd6;
+  --input: #cfc7bd;
+  --ring: #a8822f;
 
   --sidebar-background: #ffffff;
-  --sidebar-foreground: #0d1c2f;
-  --sidebar-primary: #1e40af;
+  --sidebar-foreground: #1c1a1a;
+  --sidebar-primary: #8e1b22;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f8f9ff;
-  --sidebar-accent-foreground: #0d1c2f;
-  --sidebar-border: #c4c5d5;
-  --sidebar-ring: #d4af37;
+  --sidebar-accent: #f5f3f0;
+  --sidebar-accent-foreground: #1c1a1a;
+  --sidebar-border: #e3ddd6;
+  --sidebar-ring: #a8822f;
 
-  /* Custom tokens */
-  --gold: #d4af37;
-  --gold-light: #fed65b;
+  /* Cores próprias: rubric = vermelho (carmim), lapis = azul do teto, gold = dourado dos ícones. */
+  --rubric: #8e1b22;
+  --lapis: #1f4e5a;
+  --gold: #a8822f;
+  --gold-light: #efe4c8;
   /* dourado escuro para texto sobre fundo claro (contraste AA) */
   --gold-dark: #7a5c00;
-  --blue-light: #e6eeff;
-  --blue-dark: #1e40af;
+  --blue-light: #e8f0f1;
+  --blue-dark: #1f4e5a;
 }
 
 html {
@@ -134,7 +139,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.18);
+  box-shadow: 0 0 0 3px rgba(168, 130, 47, 0.25);
 }
 
 a:focus-visible,
@@ -142,6 +147,24 @@ button:focus-visible,
 [role="button"]:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
+}
+
+/* Páginas públicas: texto em Source Sans (fácil de ler no celular), títulos em Libre Caslon. */
+@layer components {
+  .publico {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+  .publico h1,
+  .publico h2,
+  .publico h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+  .horas {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
 }
 
 /* esconde a barra da rolagem lateral das abas de dia, mantendo o gesto */

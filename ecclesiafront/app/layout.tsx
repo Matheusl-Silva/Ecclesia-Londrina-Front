@@ -1,16 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Libre_Caslon_Text, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const inter = Inter({
+// Texto: Source Sans 3, de leitura fácil no celular. Títulos: Libre Caslon, letra clássica de livro.
+const sans = Source_Sans_3({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "600", "700"],
 });
 
-const newsreader = Newsreader({
+const caslon = Libre_Caslon_Text({
   variable: "--font-serif",
   subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -23,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e40af",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -33,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" data-scroll-behavior="smooth">
-      <body className={`${inter.variable} ${newsreader.variable} antialiased`}>
+      <body className={`${sans.variable} ${caslon.variable} antialiased`}>
         {children}
         <Toaster />
       </body>

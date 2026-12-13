@@ -102,7 +102,7 @@ export default function NovoUsuarioForm() {
         <p className="mt-1 text-muted-foreground">Crie o acesso de quem vai cuidar dos horários no painel.</p>
       </div>
 
-      <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-[4px] border border-border/70 bg-card p-4 sm:p-6">
         <h2 className="font-serif text-2xl font-medium text-foreground">Pessoa</h2>
         <FormField id="usuario-nome" label="Nome completo" error={errors.name}>
           <input
@@ -163,7 +163,7 @@ export default function NovoUsuarioForm() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-[4px] border border-border/70 bg-card p-4 sm:p-6">
         <h2 className="font-serif text-2xl font-medium text-foreground">Acesso</h2>
         <fieldset aria-describedby={errors.role ? "usuario-papel-erro" : undefined}>
           <legend className="mb-1.5 text-sm font-medium text-foreground">Tipo de acesso</legend>

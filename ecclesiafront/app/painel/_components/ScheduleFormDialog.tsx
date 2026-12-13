@@ -107,7 +107,7 @@ export default function ScheduleFormDialog({ churchId, schedule, onClose, onSave
               <label
                 key={t.value}
                 className={cn(
-                  "flex h-12 cursor-pointer items-center justify-center rounded-md border text-base font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold",
+                  "flex h-12 cursor-pointer items-center justify-center rounded-md border text-base font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-lapis",
                   type === t.value
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-input bg-card text-foreground hover:bg-accent",

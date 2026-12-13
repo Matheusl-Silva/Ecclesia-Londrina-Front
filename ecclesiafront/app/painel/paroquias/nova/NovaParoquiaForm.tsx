@@ -200,7 +200,7 @@ export default function NovaParoquiaForm() {
         </p>
       </div>
 
-      <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-[4px] border border-border/70 bg-card p-4 sm:p-6">
         <h2 className="font-serif text-2xl font-medium text-foreground">Dados da paróquia</h2>
         {field("name", "Nome da paróquia", { placeholder: "Ex.: Paróquia São Pedro", maxLength: 150 })}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -218,7 +218,7 @@ export default function NovaParoquiaForm() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-[4px] border border-border/70 bg-card p-4 sm:p-6">
         <h2 className="font-serif text-2xl font-medium text-foreground">Endereço</h2>
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
           {field("street", "Rua", { placeholder: "Ex.: Rua Sergipe", maxLength: 150 })}
@@ -234,7 +234,7 @@ export default function NovaParoquiaForm() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-6">
+      <section className="space-y-4 rounded-[4px] border border-border/70 bg-card p-4 sm:p-6">
         <div>
           <h2 className="font-serif text-2xl font-medium text-foreground">Horários</h2>
           <p className="text-sm text-muted-foreground">

@@ -1,33 +1,21 @@
-import logo from "@/assets/logo.png";
-import Image from "next/image";
 import Link from "next/link";
 
 const Footer = () => {
   return (
-    <footer className="mt-auto border-t border-primary/10 bg-accent px-4 py-10">
-      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-4 text-center">
-        <div className="flex items-center gap-2.5">
-          <Image src={logo} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
-          <span className="font-serif text-xl font-semibold text-primary">Ecclesia Londrina</span>
-        </div>
-        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-          Horários informados pelas paróquias. Confirme em datas especiais.
+    <footer className="publico mt-auto bg-[#1c1a1a] px-5 py-8 text-[0.95rem] text-[#d9d3cc] lg:px-12">
+      <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-x-7 gap-y-3">
+        <p>
+          Ecclesia Londrina. Horários informados pelas paróquias. Em feriados e datas especiais, confirme com a
+          secretaria.
         </p>
-        <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-2">
-          <Link
-            href="/privacidade"
-            className="inline-flex h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
+        <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6">
+          <Link href="/privacidade" className="inline-flex min-h-11 items-center text-white underline-offset-4 hover:underline">
             Privacidade
           </Link>
-          <Link
-            href="/login"
-            className="inline-flex h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
+          <Link href="/login" className="inline-flex min-h-11 items-center text-white underline-offset-4 hover:underline">
             Acesso das paróquias
           </Link>
         </nav>
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Ecclesia Londrina</p>
       </div>
     </footer>
   );

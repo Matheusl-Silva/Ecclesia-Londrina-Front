@@ -4,7 +4,7 @@ import type { ReactNode, SelectHTMLAttributes } from "react";
 
 /** Campo de texto padrão do painel: alto (48px), letra de 16px para o celular não dar zoom. */
 export const inputClass =
-  "h-12 w-full rounded-md border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground/80 disabled:opacity-60 aria-[invalid=true]:border-destructive";
+  "h-12 w-full rounded border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground/80 disabled:opacity-60 aria-[invalid=true]:border-destructive";
 
 export const selectClass = cn(inputClass, "appearance-none pr-10");
 
@@ -21,7 +21,7 @@ interface FormFieldProps {
 export function FormField({ id, label, hint, error, optional, className, children }: FormFieldProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
+      <label htmlFor={id} className="text-[0.95rem] font-medium text-foreground">
         {label}
         {optional && <span className="font-normal text-muted-foreground"> (opcional)</span>}
       </label>

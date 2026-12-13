@@ -53,7 +53,7 @@ const ChurchFilters = ({ neighborhoodList }: ChurchFilterProps) => {
           placeholder="Buscar por nome ou bairro"
           value={searchValue}
           onChange={(e) => handleSearchChange(e.target.value)}
-          className="h-12 w-full rounded-md border border-input bg-card pl-11 pr-3 text-base text-foreground placeholder:text-muted-foreground"
+          className="h-12 w-full rounded border border-input bg-background pl-10 pr-3 text-[1.0625rem] text-foreground placeholder:text-muted-foreground"
         />
       </div>
       <NeighborhoodSelect
@@ -61,7 +61,7 @@ const ChurchFilters = ({ neighborhoodList }: ChurchFilterProps) => {
         value={searchParams.get("neighborhood") || ""}
         options={neighborhoods}
         onChange={(value) => updateUrl("neighborhood", value)}
-        className="sm:w-60"
+        className="sm:w-56"
       />
     </div>
   );

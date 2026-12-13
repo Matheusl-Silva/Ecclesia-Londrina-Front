@@ -1,49 +1,30 @@
 "use client";
 
-import { NeighborhoodSelect } from "@/components/NeighborhoodSelect";
-import { DAY_NAMES, DAY_SHORT, PUBLIC_TYPES, type PublicType } from "@/lib/schedule";
-import { addDays, shortDate, shortTime, toMinutes, type BrasiliaDay } from "@/lib/time";
+import { groupByTime, stillAhead, untilText } from "@/lib/agenda";
+import { DAY_NAMES, PUBLIC_TYPES, type PublicType } from "@/lib/schedule";
+import { addDays, displayTime, type BrasiliaDay } from "@/lib/time";
 import { useBrasiliaNow } from "@/lib/useBrasiliaNow";
 import { cn } from "@/lib/utils";
 import { callApi } from "@/services/restClient";
 import type { ChurchSummary } from "@/services/church/types";
 import * as ScheduleApi from "@/services/schedule/api";
 import type { AgendaItem } from "@/services/schedule/types";
-import { CalendarX2, ChevronRight, Church, HandHeart, RefreshCw, Sun } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import ChurchDetailModal from "./ChurchDetailModal";
 
-const TYPE_ICONS = { mass: Church, confession: HandHeart, adoration: Sun } as const;
+/** Endereço (#missas, #confissoes, #adoracao) de cada aba, para as portas da página levarem direto a ela. */
+const HASHES: Record<PublicType, string> = { mass: "missas", confession: "confissoes", adoration: "adoracao" };
 
-type Status = { kind: "now" | "soon"; label: string } | null;
-
-/** Fim em minutos; se passa da meia-noite (23:00–01:00), conta como o dia seguinte. */
-const endMinutes = (item: AgendaItem): number | null => {
-  if (!item.endsAt) return null;
-  const start = toMinutes(item.startsAt);
-  const end = toMinutes(item.endsAt);
-  return end <= start ? end + 24 * 60 : end;
-};
-
-/** Sem hora de fim (missa), o horário segue na lista como "Agora" por 15 min. */
-const GRACE_MINUTES = 15;
-const visibleUntil = (item: AgendaItem): number => endMinutes(item) ?? toMinutes(item.startsAt) + GRACE_MINUTES;
-
-function statusOf(item: AgendaItem, nowMinutes: number): Status {
-  const start = toMinutes(item.startsAt);
-  const end = visibleUntil(item);
-  if (start <= nowMinutes && nowMinutes < end) return { kind: "now", label: "Agora" };
-  const diff = start - nowMinutes;
-  if (diff === 0) return { kind: "now", label: "Agora" };
-  if (diff > 0 && diff < 60) return { kind: "soon", label: `em ${diff} min` };
-  if (diff === 60) return { kind: "soon", label: "em 1 h" };
-  return null;
+function typeFromHash(hash: string): PublicType | null {
+  const found = (Object.entries(HASHES) as [PublicType, string][]).find(([, h]) => `#${h}` === hash);
+  return found ? found[0] : null;
 }
 
 function dayLabel(day: BrasiliaDay, offset: number) {
   if (offset === 0) return "Hoje";
   if (offset === 1) return "Amanhã";
-  return DAY_NAMES[day.dayOfWeek].split("-")[0];
+  return `${DAY_NAMES[day.dayOfWeek].split("-")[0]}, ${day.day}`;
 }
 
 interface AgendaProps {
@@ -57,9 +38,25 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
   const [offset, setOffset] = useState(0);
   const [type, setType] = useState<PublicType>("mass");
   const [neighborhood, setNeighborhood] = useState("");
+  const [showPast, setShowPast] = useState(false);
   const [retry, setRetry] = useState(0);
   const [selected, setSelected] = useState<ChurchSummary | null>(null);
   const [result, setResult] = useState<{ key: string; items: AgendaItem[]; error: boolean } | null>(null);
+
+  // As portas e o botão da capa mudam o endereço para #missas, #confissoes ou #adoracao.
+  useEffect(() => {
+    const sync = () => {
+      const fromHash = typeFromHash(window.location.hash);
+      if (fromHash) {
+        setType(fromHash);
+        setOffset(0);
+        setShowPast(false);
+      }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   const days = useMemo(() => (today ? Array.from({ length: 7 }, (_, i) => addDays(today, i)) : []), [today]);
   const day = days[offset] ?? null;
@@ -84,203 +81,201 @@ const Agenda = ({ neighborhoods }: AgendaProps) => {
   const allItems = !isLoading && result ? result.items : [];
   const isToday = offset === 0;
 
-  const items =
-    isToday && now
-      ? allItems.filter((item) => toMinutes(item.startsAt) >= now.minutes || visibleUntil(item) > now.minutes)
-      : allItems;
+  const ahead = isToday && now ? stillAhead(allItems, now.minutes) : allItems;
+  const pastCount = allItems.length - ahead.length;
+  const groups = groupByTime(isToday && showPast ? allItems : ahead);
 
   const typeInfo = PUBLIC_TYPES.find((t) => t.value === type)!;
-  const bairroText = neighborhood ? ` em ${neighborhood}` : "";
-
-  let emptyTitle = "";
-  if (isToday) {
-    emptyTitle = allItems.length > 0 ? `${typeInfo.none} mais hoje${bairroText}.` : `${typeInfo.none} hoje${bairroText}.`;
-  } else if (day) {
-    const when = offset === 1 ? "amanhã" : `${DAY_NAMES[day.dayOfWeek].toLowerCase()}, ${shortDate(day.date)}`;
-    emptyTitle = `${typeInfo.none} cadastrada para ${when}${bairroText}.`;
-  }
 
   return (
-    <section aria-labelledby="agenda-titulo" className="rounded-2xl border border-border/60 bg-card shadow-xl shadow-primary/10">
-      <h2 id="agenda-titulo" className="sr-only">
-        Próximos horários
-      </h2>
+    <section aria-labelledby="horarios-titulo" className="relative border-t border-border bg-muted">
+      {/* Âncoras das portas: cada uma abre a lista na aba certa */}
+      {Object.values(HASHES).map((h) => (
+        <span key={h} id={h} aria-hidden className="absolute top-0 scroll-mt-4" />
+      ))}
 
-      <div className="space-y-4 border-b border-border/60 p-4 sm:p-6">
-        <div
-          role="group"
-          aria-label="Dia"
-          className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0"
-        >
-          {days.length === 0
-            ? Array.from({ length: 7 }, (_, i) => (
-                <div key={i} className="h-16 min-w-[4.75rem] animate-pulse rounded-lg bg-muted sm:min-w-0" />
-              ))
-            : days.map((d, i) => {
-                const active = i === offset;
-                return (
-                  <button
-                    key={d.date}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setOffset(i)}
-                    className={cn(
-                      "flex h-16 min-w-[4.75rem] shrink-0 snap-start flex-col items-center justify-center rounded-lg border px-2 transition-colors sm:min-w-0",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                        : "border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent",
-                    )}
-                  >
-                    <span className="text-sm font-semibold">{dayLabel(d, i)}</span>
-                    <span className={cn("text-xs", active ? "text-white/85" : "text-muted-foreground")}>
-                      {i < 2 ? `${DAY_SHORT[d.dayOfWeek]}, ${shortDate(d.date)}` : shortDate(d.date)}
-                    </span>
-                  </button>
-                );
-              })}
+      <div className="mx-auto max-w-[960px] px-5 pb-16 pt-12 lg:px-12">
+        <h2 id="horarios-titulo" className="text-[1.75rem] leading-tight lg:text-[2.2rem]">
+          Horários
+        </h2>
+
+        <div role="group" aria-label="O que você procura" className="mb-3 mt-5 flex flex-wrap gap-2">
+          {PUBLIC_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={t.value === type}
+              onClick={() => {
+                setType(t.value);
+                setShowPast(false);
+              }}
+              className={cn(
+                "min-h-11 rounded-full border px-[18px] text-base font-semibold transition-colors",
+                t.value === type
+                  ? "border-lapis bg-lapis text-white"
+                  : "border-input bg-white text-foreground hover:border-lapis",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div role="group" aria-label="Tipo" className="grid grid-cols-3 gap-2 sm:flex">
-            {PUBLIC_TYPES.map((t) => {
-              const Icon = TYPE_ICONS[t.value];
-              const active = t.value === type;
-              return (
+        <div role="group" aria-label="Dia" className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+          {days.length === 0
+            ? Array.from({ length: 5 }, (_, i) => <span key={i} className="my-3 h-5 w-16 shrink-0 rounded bg-border" />)
+            : days.map((d, i) => (
                 <button
-                  key={t.value}
+                  key={d.date}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() => setType(t.value)}
+                  aria-pressed={i === offset}
+                  onClick={() => {
+                    setOffset(i);
+                    setShowPast(false);
+                  }}
                   className={cn(
-                    "inline-flex h-11 items-center justify-center gap-2 rounded-full border px-2 text-sm font-semibold transition-colors sm:px-4",
-                    active
-                      ? "border-gold bg-gold-light/40 text-[#4d3a00]"
-                      : "border-border bg-card text-muted-foreground hover:border-gold hover:text-foreground",
+                    "min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[0.98rem] transition-colors",
+                    i === offset
+                      ? "border-rubric font-bold text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <Icon className="hidden h-4 w-4 sm:block" aria-hidden />
-                  {t.label}
+                  {dayLabel(d, i)}
                 </button>
-              );
-            })}
-          </div>
-          <NeighborhoodSelect
-            id="bairro-agenda"
-            value={neighborhood}
-            options={neighborhoods}
-            onChange={setNeighborhood}
-            className="sm:w-60"
-          />
+              ))}
         </div>
-      </div>
 
-      <div aria-live="polite" aria-busy={isLoading}>
-        {isLoading ? (
-          <ul aria-label="Carregando horários" className="divide-y divide-border/50">
-            {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="flex items-center gap-4 px-4 py-4 sm:px-6">
-                <div className="h-8 w-16 animate-pulse rounded bg-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-                  <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : hasError ? (
-          <div className="px-6 py-12 text-center">
-            <p className="text-foreground">Não foi possível carregar a agenda agora.</p>
-            <button
-              type="button"
-              onClick={() => setRetry((n) => n + 1)}
-              className="mt-4 inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden />
-              Tentar de novo
-            </button>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-12 text-center">
-            <CalendarX2 className="h-10 w-10 text-gold" strokeWidth={1.5} aria-hidden />
-            <p className="mt-3 font-serif text-xl text-foreground">{emptyTitle}</p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {offset < 6 && (
-                <button
-                  type="button"
-                  onClick={() => setOffset(offset + 1)}
-                  className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-                >
-                  {isToday ? "Ver amanhã" : "Ver o dia seguinte"}
-                </button>
-              )}
-              {neighborhood && (
-                <button
-                  type="button"
-                  onClick={() => setNeighborhood("")}
-                  className="inline-flex h-11 items-center rounded-md border border-primary/30 px-5 text-sm font-semibold text-primary hover:bg-accent"
-                >
-                  Ver todos os bairros
-                </button>
-              )}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div className="flex items-center gap-3 text-muted-foreground">
+            <label htmlFor="bairro-agenda" className="text-base">
+              Bairro
+            </label>
+            <div className="relative w-[15.5rem] max-w-[60vw]">
+              <select
+                id="bairro-agenda"
+                value={neighborhood}
+                onChange={(e) => setNeighborhood(e.target.value)}
+                className="h-11 w-full appearance-none rounded border border-input bg-white pl-3 pr-10 text-base text-foreground"
+              >
+                <option value="">Todos os bairros</option>
+                {neighborhoods.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground" aria-hidden />
             </div>
           </div>
-        ) : (
-          <>
-            <p className="px-4 pt-4 text-sm text-muted-foreground sm:px-6">
-              {items.length === 1 ? "1 horário" : `${items.length} horários`}
-              {isToday ? " a partir de agora" : ""}
-              {bairroText}
-            </p>
-            <ul className="mt-2 divide-y divide-border/50">
-              {items.map((item) => {
-                const status = isToday && now ? statusOf(item, now.minutes) : null;
-                const note = [item.title, item.additionalInformation].filter(Boolean).join(" · ");
+
+          {isToday && pastCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowPast((v) => !v)}
+              className="min-h-11 text-base text-lapis underline underline-offset-4"
+            >
+              {showPast ? "Esconder os horários que já passaram" : "Mostrar os horários que já passaram"}
+            </button>
+          )}
+        </div>
+
+        <div className="mt-5" aria-busy={isLoading} aria-live="polite">
+          {isLoading ? (
+            <ul aria-label="Carregando horários">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="grid grid-cols-[5rem_1fr] gap-4 border-t border-border py-4">
+                  <span className="h-6 w-14 rounded bg-border" />
+                  <span className="space-y-2">
+                    <span className="block h-4 w-2/3 rounded bg-border" />
+                    <span className="block h-3 w-1/3 rounded bg-border" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : hasError ? (
+            <div className="border-t border-border py-6">
+              <p>Não foi possível carregar os horários agora.</p>
+              <button
+                type="button"
+                onClick={() => setRetry((n) => n + 1)}
+                className="mt-3 inline-flex min-h-11 items-center rounded border border-foreground bg-white px-5 font-semibold hover:bg-accent"
+              >
+                Tentar de novo
+              </button>
+            </div>
+          ) : groups.length === 0 ? (
+            <div className="border-t border-border py-6">
+              <p>
+                {isToday && allItems.length > 0
+                  ? `Não há mais ${typeInfo.label.toLowerCase()} hoje${neighborhood ? ` em ${neighborhood}` : ""}.`
+                  : `${typeInfo.none} cadastrada para este dia${neighborhood ? ` em ${neighborhood}` : ""}.`}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {offset < 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setOffset(offset + 1)}
+                    className="inline-flex min-h-11 items-center rounded bg-rubric px-5 font-semibold text-white hover:bg-[#741219]"
+                  >
+                    {isToday ? "Ver amanhã" : "Ver o dia seguinte"}
+                  </button>
+                )}
+                {neighborhood && (
+                  <button
+                    type="button"
+                    onClick={() => setNeighborhood("")}
+                    className="inline-flex min-h-11 items-center rounded border border-foreground bg-white px-5 font-semibold hover:bg-accent"
+                  >
+                    Ver todos os bairros
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              {groups.map((group) => {
+                const diff = isToday && now ? group.minutes - now.minutes : null;
+                const status =
+                  diff === null ? null : diff < -15 ? "já passou" : diff <= 0 ? "agora" : diff <= 120 ? untilText(diff, true) : null;
                 return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(item.church)}
-                      className={cn(
-                        "flex w-full items-center gap-4 border-l-4 px-4 py-4 text-left transition-colors hover:bg-accent sm:px-6",
-                        status ? "border-gold bg-[#fffbeb]" : "border-transparent",
-                      )}
-                    >
-                      <span className="w-20 shrink-0">
-                        <span className="block text-2xl font-semibold leading-none tabular-nums text-primary">
-                          {shortTime(item.startsAt)}
+                  <div key={group.time} className="grid grid-cols-[5rem_1fr] gap-4 border-t border-border py-4">
+                    <p className="horas font-serif text-[1.55rem] leading-none text-rubric">
+                      {displayTime(group.time)}
+                      {status && (
+                        <span className="mt-1.5 block font-sans text-[0.85rem] leading-tight text-muted-foreground">
+                          {status}
                         </span>
-                        {item.endsAt && (
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            até {shortTime(item.endsAt)}
-                          </span>
-                        )}
-                        {status && (
-                          <span
-                            className={cn(
-                              "mt-1.5 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold",
-                              status.kind === "now" ? "bg-[#166534] text-white" : "bg-gold-light text-[#4d3a00]",
-                            )}
-                          >
-                            {status.label}
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold leading-snug text-foreground">{item.church.name}</span>
-                        <span className="block text-sm text-muted-foreground">{item.church.neighborhood}</span>
-                        {note && <span className="mt-0.5 block text-sm text-gold-dark">{note}</span>}
-                      </span>
-                      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-                    </button>
-                  </li>
+                      )}
+                    </p>
+                    <ul>
+                      {group.items.map((item) => {
+                        const note = [item.title, item.additionalInformation].filter(Boolean).join(". ");
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => setSelected(item.church)}
+                              className="group block w-full pb-2.5 pt-0.5 text-left"
+                            >
+                              <span className="block font-semibold leading-snug group-hover:underline group-hover:decoration-gold group-hover:underline-offset-[3px]">
+                                {item.church.name}
+                              </span>
+                              <span className="block text-[0.95rem] leading-snug text-muted-foreground">
+                                {item.church.neighborhood}
+                                {item.endsAt ? `. Até ${displayTime(item.endsAt)}` : ""}
+                                {note ? `. ${note}` : ""}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 );
               })}
-            </ul>
-          </>
-        )}
-        <p className="border-t border-border/60 px-4 py-3 text-xs text-muted-foreground sm:px-6">
-          Horários informados pelas paróquias. Em feriados e datas especiais, confirme com a secretaria.
-        </p>
+            </div>
+          )}
+        </div>
       </div>
 
       {selected && <ChurchDetailModal church={selected} onClose={() => setSelected(null)} />}
